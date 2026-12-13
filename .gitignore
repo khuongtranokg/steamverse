@@ -7,4 +7,6 @@ out/
 *.log
 *.tsbuildinfo
 coverage/
+__pycache__/
+*.pyc
 .DS_Store
