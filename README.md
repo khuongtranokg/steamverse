@@ -37,8 +37,8 @@ Nền tảng học tư duy lập trình, khoa học và sáng tạo bằng AI ch
 ```bash
 npm install
 npm run dev
-# Web: http://localhost:3000
-# API: http://localhost:4000/api/v1/health
+# Web: http://localhost:3010
+# API: http://localhost:4010/api/v1/health
 ```
 
 ### Kết nối PostgreSQL & Redis (tùy chọn)
