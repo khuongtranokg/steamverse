@@ -1,0 +1,27 @@
+{
+  "name": "steamverse-platform",
+  "version": "1.0.0",
+  "private": true,
+  "description": "STEAMVERSE — Interactive STEAM Learning Community (5-Step TTNV+ / BMAD Lifecycle, Socratic AI Mentor, Slime Visualizer, Classroom & Remix)",
+  "workspaces": [
+    "packages/*",
+    "apps/*"
+  ],
+  "scripts": {
+    "dev": "concurrently \"npm run dev -w @steamverse/api\" \"npm run dev -w @steamverse/web\"",
+    "dev:api": "npm run dev -w @steamverse/api",
+    "dev:web": "npm run dev -w @steamverse/web",
+    "build": "npm run build -w @steamverse/shared && npm run build -w @steamverse/core-engine && npm run build -w @steamverse/db && npm run build -w @steamverse/ai-orchestrator && npm run build -w @steamverse/api && npm run build -w @steamverse/web",
+    "test": "vitest run",
+    "test:eval": "vitest run packages/ai-orchestrator/src/__tests__/goldenEval.test.ts",
+    "typecheck": "npm run typecheck --workspaces --if-present",
+    "db:push": "npm run db:push -w @steamverse/db",
+    "db:seed": "npm run db:seed -w @steamverse/db"
+  },
+  "devDependencies": {
+    "concurrently": "^9.1.2",
+    "tsx": "^4.19.3",
+    "typescript": "^5.8.2",
+    "vitest": "^3.0.8"
+  }
+}
