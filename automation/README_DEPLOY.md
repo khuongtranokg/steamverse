@@ -43,25 +43,16 @@ Chỉ cấp phép các lệnh sau cho worker n8n / máy chủ capture (tuyệt �
 
 ---
 
-## 3. Checklist Chạy Test `DRY_RUN` End-to-End Cục Bộ
+### Bước chạy nhanh Background Task (1 ngày tự động sinh 1 video thuật toán — KHÔNG nằm trong UI Web)
 
 ```bash
 # 1. Chạy Web App STEAMVERSE trên cổng 3010 (tránh trùng Grafana :3000)
 npm run dev
 
-# 2. Tạo 1 Video Job thuật toán Merge Sort qua API & đẩy vào local Drive mirror
-curl -sS -X POST http://localhost:3010/api/factory/jobs \
-  -H "Content-Type: application/json" \
-  -H "X-Factory-Admin-Key: dev-admin-key-change-me" \
-  -d '{"algoSlug":"merge-sort","hookAngle":"slime_race","arr":[15,8,20,11,7,3,19,4]}'
+# 2. Chạy thử Task hàng ngày ở chế độ DRY_RUN (tạo job.json & đẩy local mirror /tmp/STEAMVERSE_Auto_Factory/01_inbox_jobs/)
+python3 automation/scripts/run_daily_video_job.py --web-url http://localhost:3010 --skip-capture
 
-# 3. Push job.json sang local mirror /tmp/STEAMVERSE_Auto_Factory/01_inbox_jobs/{job_id}/
-curl -sS -X POST http://localhost:3010/api/factory/jobs/<JOB_ID>/push-drive \
-  -H "X-Factory-Admin-Key: dev-admin-key-change-me"
-
-# 4. (Tùy chọn) Quay thử 3 clip 9:16 bằng Playwright ở chế độ DRY_RUN
+# 3. Chạy đầy đủ kèm Playwright 9:16 quay 3 clip + TTS + đồng bộ Google Drive cho Colab GPU
 pip install playwright edge-tts && playwright install chromium
-python3 automation/playwright-capture/capture_algo_job.py \
-  --job-json /tmp/STEAMVERSE_Auto_Factory/01_inbox_jobs/<JOB_ID>/job.json \
-  --web-url http://localhost:3010
+python3 automation/scripts/run_daily_video_job.py --web-url http://localhost:3010 --rclone-remote gdrive
 ```

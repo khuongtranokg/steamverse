@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { ArrowRight, Swords, Bug, Sparkles, Factory, ShieldCheck } from 'lucide-react';
+import { ArrowRight, Swords, Bug, Sparkles, ShieldCheck } from 'lucide-react';
 import { ALGORITHM_LIST } from '@/lib/algorithms/registry';
 import { LIFECYCLE_STEPS_ORDER, STEP_META } from '@/lib/lifecycle/five-step';
 import { useTheme } from '@/components/ThemeProvider';
@@ -132,9 +132,9 @@ export default function HomePage() {
               Mỗi thuật toán hỗ trợ 3 chế độ: Học trực quan Slime ASMR · Đua Split-Screen · Thám tử bắt Bug AI.
             </p>
           </div>
-          <Link href="/admin/factory" className="sv-btn-ghost flex items-center gap-1.5 px-3.5 py-2 text-xs">
-            <Factory className="h-3.5 w-3.5" />
-            <span>Mở Growth Video Factory</span>
+          <Link href="/explore/algorithms" className="sv-btn-ghost flex items-center gap-1.5 px-3.5 py-2 text-xs">
+            <span>Xem toàn bộ thư viện</span>
+            <ArrowRight className="h-3.5 w-3.5" />
           </Link>
         </div>
 

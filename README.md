@@ -11,8 +11,8 @@ Nền tảng học tư duy lập trình 5 bước (**NHÌN → TÁCH → TÌM �
    - **Slime ASMR & Đấu trường Split-Screen (`/explore/arena`, `/create/slime`):** Slime có cảm xúc toát mồ hôi trước khi hoán đổi, âm cao độ Web Audio, Comment-to-Slime (≤12 số ngày sinh/comment), Deep-Link State Hydration không bắt đăng nhập.
    - **5 Bước Debug & Bắt Lỗi AI (`/create/playground`):** Cổng tư duy TTNV+, Socratic AI Mentor chống giải hộ, Controlled Vibe Diff, Zero-Trust `iframe` Sandbox (Watchdog 3000ms) và **Algo Flex Card 9:16** (Zero PII + Mã phòng thách đấu 6 ký tự).
    - **Deterministic Headless Capture (`/create/slime?capture=1`):** Bố cục Safe Zone 55%/35%/10% chuẩn 1080×1920 cùng cầu nối `window.__STEAMVERSE_CAPTURE__`.
-2. **Growth Factory Admin & Google Drive Bridge (`/admin/factory`, `src/lib/automation/drive-bridge.ts`, `src/db/schema.ts`):**
-   - Quản trị `video_jobs`, đẩy gói job hợp lệ theo Zod Schema (`JobManifestSchema`) lên `/MyDrive/STEAMVERSE_Auto_Factory/01_inbox_jobs/{job_id}/`, đo Funnel chuyển đổi thực (`Views → UTM Click → 15s Interaction → Completed → Flex Shared`) và chấm **Viral-to-Play Score**.
+2. **Headless Automation APIs & Google Drive Bridge (`src/app/api/factory/*`, `src/lib/automation/drive-bridge.ts`, `src/db/schema.ts`):**
+   - **Không hiển thị trang Admin/Factory trên giao diện Web người dùng** — toàn bộ hệ thống tự động sinh 1 video thuật toán/ngày là **Background Marketing Task** do `n8n` (cron 04:00 AM mỗi ngày) hoặc `automation/scripts/run_daily_video_job.py` gọi ngầm qua các API bảo vệ bằng secret (`/api/factory/*`) và đẩy gói `job.json` hợp lệ (Zod) lên `/MyDrive/STEAMVERSE_Auto_Factory/01_inbox_jobs/{job_id}/`.
 3. **Playwright 3-Clip Capture Worker & Colab Pro GPU Factory (`automation/playwright-capture/`, `automation/colab/`):**
    - Quay 3 phân đoạn tất định (`clip_hook.mp4`, `clip_code.mp4`, `clip_win.mp4`), WhisperX ±20ms tô vàng `#FBBF24` từ khóa thuật toán (`MarginV=520`), audio mastering `-14 LUFS`, CTA 3s cuối, cắt 6 khung QA + `qa_manifest.json` + bắn Webhook về n8n/Web App.
 4. **n8n Growth Flywheel (`automation/n8n/steamverse_growth_flywheel.json`):**
@@ -23,8 +23,9 @@ Nền tảng học tư duy lập trình 5 bước (**NHÌN → TÁCH → TÌM �
 ```bash
 npm install
 npm run dev
-# Mở: http://localhost:3010
-# Admin Factory: http://localhost:3010/admin/factory (Dev key mặc định: dev-admin-key-change-me)
+# Mở Web App cho người học: http://localhost:3010
+# Chạy thử Background Task tự động sinh 1 video thuật toán (DRY_RUN):
+python3 automation/scripts/run_daily_video_job.py --skip-capture
 ```
 
 ## Kiểm Chứng Chất Lượng

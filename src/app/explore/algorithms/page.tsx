@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import Link from 'next/link';
-import { Sparkles, Swords, Bug, Play, Smartphone } from 'lucide-react';
+import { Sparkles, Swords, Bug, Play } from 'lucide-react';
 import { ALGORITHM_LIST, AlgorithmCategory } from '@/lib/algorithms/registry';
 
 export default function AlgorithmsRegistryPage() {
@@ -20,13 +20,13 @@ export default function AlgorithmsRegistryPage() {
             className="inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-bold"
             style={{ background: 'var(--accent-soft)', color: 'var(--accent-text)' }}
           >
-            <Sparkles className="h-3.5 w-3.5" /> Algorithm Registry • Không theo ngày • Sẵn sàng quay 9:16
+            <Sparkles className="h-3.5 w-3.5" /> Algorithm Registry • Học sâu theo từng thuật toán
           </span>
           <h1 className="mt-2 text-2xl font-extrabold sm:text-3xl">
             Thư Viện Thuật Toán Mô-Đun
           </h1>
           <p className="mt-1 text-sm" style={{ color: 'var(--text-secondary)' }}>
-            Mỗi thuật toán là một bài học tương tác 5 bước đồng thời là một mỏ nguyên liệu sinh video ngắn độc lập trên TikTok / Shorts / Reels.
+            Mỗi thuật toán là một phòng thí nghiệm tương tác giúp bạn rèn trọn vẹn 5 bước Tư duy Máy tính, đua tốc độ Split-Screen và bắt lỗi AI trực tiếp.
           </p>
         </div>
 
@@ -102,13 +102,6 @@ export default function AlgorithmsRegistryPage() {
                   <Swords className="h-3.5 w-3.5 text-amber-400" />
                 </Link>
               )}
-              <Link
-                href={`/create/slime?algo=${algo.slug}&capture=1`}
-                className="sv-btn-ghost flex items-center justify-center gap-1 px-3 py-2 text-xs"
-                title="Xem chế độ quay Headless 9:16"
-              >
-                <Smartphone className="h-3.5 w-3.5" />
-              </Link>
             </div>
           </div>
         ))}

@@ -3,7 +3,7 @@
 import { Suspense } from 'react';
 import Link from 'next/link';
 import { usePathname, useSearchParams } from 'next/navigation';
-import { Compass, Cpu, Swords, Sparkles, Code2, Factory } from 'lucide-react';
+import { Compass, Cpu, Swords, Sparkles, Code2 } from 'lucide-react';
 import { useTheme } from './ThemeProvider';
 
 const NAV_ITEMS = [
@@ -12,7 +12,6 @@ const NAV_ITEMS = [
   { href: '/explore/arena', label: 'Đấu trường Arena', icon: Swords },
   { href: '/create/slime', label: 'Slime ASMR', icon: Sparkles },
   { href: '/create/playground', label: '5 Bước Debug', icon: Code2 },
-  { href: '/admin/factory', label: 'Factory Admin', icon: Factory },
 ];
 
 function NavbarInner() {
