@@ -22,11 +22,11 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
-      - name: Build all workspaces & Next.js app
-        run: npm run build
-
-      - name: Strict TypeScript typecheck
+      - name: Strict TypeScript Typecheck
         run: npm run typecheck
 
-      - name: Run Unit, API Security & 30-Scenario AI Socratic Golden Eval
+      - name: Production Next.js Build
+        run: npm run build
+
+      - name: Run Unit, Contract & Growth Flywheel Tests
         run: npm test

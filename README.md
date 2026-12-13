@@ -1,59 +1,38 @@
-# STEAMVERSE — Interactive STEAM Learning Community (All Ages)
+# STEAMVERSE — Algorithm-First & Viral Growth Flywheel Platform
 
-Nền tảng học tư duy lập trình, khoa học và sáng tạo bằng AI cho **mọi lứa tuổi (6–9, 10–13, 14–17, 18+)**, xây dựng theo phương pháp **BMAD** và mô hình **5 Bước Tư Duy STEAMVERSE** (phát triển từ 4 bước **TTNV** của STEAM for Vietnam):
+Nền tảng học tư duy lập trình 5 bước (**NHÌN → TÁCH → TÌM → TỔNG HỢP & VIẾT → KIỂM TRA & CẢI TIẾN**) kết hợp **nhà máy sinh Short Video 9:16 tự động** (**Web App ↔ Google Drive → Colab Pro GPU → n8n → TikTok / YouTube Shorts / FB Reels / Threads**).
 
-1. **01. NHÌN — Hiểu bài toán** *(Abstraction · Explore & Define)*
-2. **02. TÁCH — Chia nhỏ vấn đề** *(Decomposition · Plan)*
-3. **03. TÌM — Nhận diện quy luật** *(Pattern Recognition · Design)*
-4. **04. TỔNG HỢP & VIẾT — Xây dựng thuật toán** *(Algorithm · Visual / Python & JS / Controlled Vibe Diff)*
-5. **05. KIỂM TRA & CẢI TIẾN** *(Test, Debug, Optimize & Launch)*
+**Loại bỏ hoàn toàn mô hình gò bó theo ngày** — mọi nội dung học tập và video marketing đều định danh theo `{algo_slug}__{hook_angle}__{short_hash}`.
 
-## Điểm nổi bật trong MVP v1.0
+## 4 Phân Hệ Liên Thông
 
-- **Dual Age-Adaptive UI:** Tự động chuyển giữa **Playful Studio (6–13 tuổi)** và **Pro Workspace (14–17 & 18+ tuổi)** trên cùng một lõi Engine.
-- **Socratic AI Mentor Orchestrator (`packages/ai-orchestrator`):** 3 vai trò (`Logic Coach`, `Coding Mentor`, `QA Coach`), gợi ý 3 tầng Tier 1–3, chống giải hộ / prompt injection (đạt 30/30 Golden Eval) và **Controlled Vibe Coding** yêu cầu vượt cổng `NHÌN → TÁCH → TÌM` trước khi đề xuất Diff.
-- **Slime Algorithm Visualizer (`apps/web/src/app/create/slime`):** Trực quan hóa Merge Sort & Bubble Sort bằng nhân vật Slime trong ngoặc mảng `[ ]`, đồng bộ 1-1 từng dòng **Python ↔ JavaScript**, âm thanh cao độ Web Audio và chế độ **khung dọc 9:16 + ghi hình**.
-- **Zero-Trust Client Sandbox (`ClientSandbox.tsx`):** Chạy mã người học trong `<iframe sandbox="allow-scripts">` (không `allow-same-origin`) với CSP nghiêm ngặt và Watchdog `3000ms` ngắt vòng lặp vô hạn.
-- **Classroom Engine & Protected Remix:** Mã tham gia 6 ký tự (chống brute-force), bảo vệ tuyệt đối bản gốc giáo viên khi học sinh Remix, bảng phân tích `execution_traces`, xác thực XP phía máy chủ (chống cộng trùng), Parental Consent `<13 tuổi` và bộ lọc an toàn trẻ em (PII/từ nhạy cảm).
-- **Thư viện Thuật toán & Marketing Social Video Factory (`automation/social-factory/`):** Tổ chức học liệu trực tiếp theo từng thuật toán (`Merge Sort`, `Bubble Sort`, `Binary Search`, `Queue`, `Collision Physics`, `State Machine MVP` — **bỏ mô hình gò bó theo ngày**), kết nối khép kín **STEAMVERSE API → Playwright 9:16 → Google Drive → Google Colab GPU → n8n → YouTube Shorts / TikTok / Reels** kèm link UTM kéo người học về sửa Bug ngay trên Web App.
-- **Lược đồ PostgreSQL + Drizzle ORM (`packages/db`):** 13 bảng đầy đủ kèm trình nạp tự động danh mục thuật toán (`ALGORITHM_CATALOG`).
+1. **Web App Core (`src/` — Next.js 15 App Router, Dual Age-Adaptive Theme `Playful Studio` / `Pro Workspace`):**
+   - **5 Thuật toán chạy thật (`src/lib/algorithms/`):** `merge-sort`, `bubble-sort`, `quick-sort`, `binary-search`, `bfs-maze`.
+   - **Slime ASMR & Đấu trường Split-Screen (`/explore/arena`, `/create/slime`):** Slime có cảm xúc toát mồ hôi trước khi hoán đổi, âm cao độ Web Audio, Comment-to-Slime (≤12 số ngày sinh/comment), Deep-Link State Hydration không bắt đăng nhập.
+   - **5 Bước Debug & Bắt Lỗi AI (`/create/playground`):** Cổng tư duy TTNV+, Socratic AI Mentor chống giải hộ, Controlled Vibe Diff, Zero-Trust `iframe` Sandbox (Watchdog 3000ms) và **Algo Flex Card 9:16** (Zero PII + Mã phòng thách đấu 6 ký tự).
+   - **Deterministic Headless Capture (`/create/slime?capture=1`):** Bố cục Safe Zone 55%/35%/10% chuẩn 1080×1920 cùng cầu nối `window.__STEAMVERSE_CAPTURE__`.
+2. **Growth Factory Admin & Google Drive Bridge (`/admin/factory`, `src/lib/automation/drive-bridge.ts`, `src/db/schema.ts`):**
+   - Quản trị `video_jobs`, đẩy gói job hợp lệ theo Zod Schema (`JobManifestSchema`) lên `/MyDrive/STEAMVERSE_Auto_Factory/01_inbox_jobs/{job_id}/`, đo Funnel chuyển đổi thực (`Views → UTM Click → 15s Interaction → Completed → Flex Shared`) và chấm **Viral-to-Play Score**.
+3. **Playwright 3-Clip Capture Worker & Colab Pro GPU Factory (`automation/playwright-capture/`, `automation/colab/`):**
+   - Quay 3 phân đoạn tất định (`clip_hook.mp4`, `clip_code.mp4`, `clip_win.mp4`), WhisperX ±20ms tô vàng `#FBBF24` từ khóa thuật toán (`MarginV=520`), audio mastering `-14 LUFS`, CTA 3s cuối, cắt 6 khung QA + `qa_manifest.json` + bắn Webhook về n8n/Web App.
+4. **n8n Growth Flywheel (`automation/n8n/steamverse_growth_flywheel.json`):**
+   - 4 luồng tự động (Flow A: Demand & Producer · Flow B: 3-Layer QA & Telegram Approve · Flow C: Safe Publisher `DRY_RUN|DRAFT_ONLY|AUTO_LIVE` + Auto-Pin UTM · Flow D: Weekly Viral Feedback Loop).
 
-## Kiến trúc Monorepo
-
-```text
-├── apps/
-│   ├── web/                       # Next.js 15 (App Router) + React 19 + Tailwind CSS
-│   └── api/                       # Express + TypeScript REST API (/api/v1/*)
-├── packages/
-│   ├── shared/                    # Zod DTOs, 5-Step types, Child-safe moderation, 6-char Join Code
-│   ├── core-engine/               # 5-Step Lifecycle Engine, Slime Trace, Block↔Py/JS Mapper, 30-day CSV, XP
-│   ├── db/                        # Drizzle ORM 13-table PostgreSQL schema + seeder
-│   └── ai-orchestrator/           # LLM Provider Adapter (Gemini default), Socratic Guardrails, Golden Eval
-├── automation/
-│   └── social-factory/            # Google Drive -> Colab GPU -> n8n Algorithm Short-Video Marketing Pipeline
-└── infra/
-    └── docker-compose.yml         # PostgreSQL 16 + Redis 7
-```
-
-## Chạy cục bộ nhanh
+## Chạy Cục Bộ (Cổng 3010 tránh trùng Grafana `:3000`)
 
 ```bash
 npm install
 npm run dev
-# Web: http://localhost:3010
-# API: http://localhost:4310/api/v1/health
+# Mở: http://localhost:3010
+# Admin Factory: http://localhost:3010/admin/factory (Dev key mặc định: dev-admin-key-change-me)
 ```
 
-### Kết nối PostgreSQL & Redis (tùy chọn)
-```bash
-cp .env.example .env
-docker compose -f infra/docker-compose.yml up -d
-npm run db:push && npm run db:seed
-```
+## Kiểm Chứng Chất Lượng
 
-### Chạy Build, Typecheck & Bộ kiểm thử chất lượng (Phase 5)
 ```bash
-npm run build
 npm run typecheck
+npm run build
 npm test
 ```
+
+Xem hướng dẫn kết nối Google Drive → Colab Pro → n8n và chạy test `DRY_RUN` tại [automation/README_DEPLOY.md](./automation/README_DEPLOY.md).
