@@ -1,12 +1,9 @@
 import crypto from 'node:crypto';
-import fs from 'node:fs';
-import path from 'node:path';
-import { fileURLToPath } from 'node:url';
 import {
-  LessonRecord,
+  ALGORITHM_CATALOG,
+  AlgorithmLesson,
   VisualBlock,
   createInitialLifecycleState,
-  loadLessonsFromCsvText,
 } from '@steamverse/core-engine';
 import {
   AgeTier,
@@ -140,6 +137,16 @@ export interface ParentalConsentRecord {
   expiresAt: number;
 }
 
+export interface SocialVideoPipelineRecord {
+  algoSlug: string;
+  status: 'queued' | 'capturing' | 'rendered_qa_pending' | 'qa_pass' | 'published';
+  driveJobFolder?: string;
+  youtubeShortsUrl?: string;
+  tiktokUrl?: string;
+  reelsUrl?: string;
+  updatedAt: string;
+}
+
 export function toPublicUser(u: UserEntity): PublicUserProfile {
   return {
     id: u.id,
@@ -168,7 +175,8 @@ function emptySkills(): Record<SkillTag, number> {
 
 export class SteamverseStore {
   users = new Map<string, UserEntity>();
-  lessons: LessonRecord[] = [];
+  algorithms: AlgorithmLesson[] = [];
+  socialPipeline = new Map<string, SocialVideoPipelineRecord>();
   projects = new Map<string, ProjectEntity>();
   projectVersions = new Map<string, ProjectVersionEntity[]>();
   executionTraces: ExecutionTraceEntity[] = [];
@@ -179,7 +187,6 @@ export class SteamverseStore {
   reports: ModerationReportEntity[] = [];
   parentalConsents = new Map<string, ParentalConsentRecord>();
 
-  // Quota & rate-limit tracking (in-memory dev/test store; mirrors Redis semantics)
   aiMentorDailyUsage = new Map<string, number>();
   aiVibeDailyUsage = new Map<string, number>();
   joinCodeFailedAttempts = new Map<string, { count: number; resetAt: number }>();
@@ -188,26 +195,19 @@ export class SteamverseStore {
     this.seedInitialData();
   }
 
-  private loadLessons(): LessonRecord[] {
-    const __dirname = path.dirname(fileURLToPath(import.meta.url));
-    const candidates = [
-      path.resolve(__dirname, '../../../notion_30days_devnhi_database.csv'),
-      path.resolve(process.cwd(), 'notion_30days_devnhi_database.csv'),
-      path.resolve(process.cwd(), '../../notion_30days_devnhi_database.csv'),
-    ];
-    for (const p of candidates) {
-      if (fs.existsSync(p)) {
-        return loadLessonsFromCsvText(fs.readFileSync(p, 'utf-8'));
-      }
-    }
-    return loadLessonsFromCsvText('');
-  }
-
   private seedInitialData() {
-    this.lessons = this.loadLessons();
+    this.algorithms = structuredClone(ALGORITHM_CATALOG);
     const now = new Date().toISOString();
 
-    // 4 Persona Demo Users + 2nd Teacher for cross-class isolation testing
+    for (const algo of this.algorithms) {
+      this.socialPipeline.set(algo.slug, {
+        algoSlug: algo.slug,
+        status: 'queued',
+        driveJobFolder: `STEAMVERSE_Social_Factory/01_inbox_jobs/algo_${algo.slug.replace(/-/g, '_')}`,
+        updatedAt: now,
+      });
+    }
+
     const demoUsers: UserEntity[] = [
       {
         id: 'user-teacher-nam',
@@ -284,25 +284,24 @@ export class SteamverseStore {
       this.users.set(u.id, u);
     }
 
-    // Demo Teacher Original Project (Protected Template)
-    const day05 = this.lessons.find((l) => l.dayNumber === 5) ?? this.lessons[0];
-    const day22 = this.lessons.find((l) => l.dayNumber === 22) ?? this.lessons[0];
-    const proHabit = this.lessons.find((l) => l.slug === 'pro-habit-tracker-mvp') ?? this.lessons[0];
+    const condAlgo = this.algorithms.find((a) => a.slug === 'conditional-bomb') ?? this.algorithms[0];
+    const binSearch = this.algorithms.find((a) => a.slug === 'binary-search-guess') ?? this.algorithms[0];
+    const proHabit = this.algorithms.find((a) => a.slug === 'state-streak-mvp') ?? this.algorithms[0];
 
     const passedLifecycle: FiveStepLifecycleState = {
       nhin: { status: 'passed', summary: 'Xác định mục tiêu & Input/Output rõ ràng', updatedAt: now },
       tach: { status: 'passed', summary: 'Chia 3 nhiệm vụ con độc lập', updatedAt: now },
-      tim: { status: 'passed', summary: 'Nhận diện điều kiện rẽ nhánh & điều kiện dừng', updatedAt: now },
+      tim: { status: 'passed', summary: 'Nhận diện điều kiện rẽ nhánh & quy luật thuật toán', updatedAt: now },
       tong_hop_viet: { status: 'passed', summary: 'Hoàn thiện thuật toán Python & JS', updatedAt: now },
       kiem_tra_cai_tien: { status: 'passed', summary: 'Pass toàn bộ Test Cases', updatedAt: now },
     };
 
     const teacherProject: ProjectEntity = {
-      id: 'proj-teacher-day05',
+      id: 'proj-teacher-conditional',
       ownerId: 'user-teacher-nam',
-      lessonId: day05?.id ?? null,
-      title: 'Ngày 05 — Bấm nút né bom (Bản mẫu Giáo viên)',
-      description: 'Bài mẫu có cài sẵn bẫy Bug điều kiện Nếu–Thì. Học sinh bấm Remix để tạo bản làm bài riêng!',
+      lessonId: condAlgo.id,
+      title: 'Điều Kiện Nếu–Thì — Né Bom Thông Minh (Bản mẫu Giáo viên)',
+      description: 'Bài mẫu theo thuật toán rẽ nhánh có cài sẵn bẫy Bug. Học sinh bấm Remix để tạo bản làm bài riêng!',
       visibility: 'public',
       moderationStatus: 'approved',
       mode: 'code',
@@ -310,20 +309,20 @@ export class SteamverseStore {
       currentVersion: 1,
       remixedFromProjectId: null,
       remixedFromVersion: null,
-      blocks: day05?.starterBlocks ?? [],
-      codePy: day05?.starterCodePy ?? 'print("Hello")',
-      codeJs: day05?.starterCodeJs ?? 'console.log("Hello");',
+      blocks: condAlgo.starterBlocks,
+      codePy: condAlgo.starterCodePy,
+      codeJs: condAlgo.starterCodeJs,
       lifecycleState: passedLifecycle,
       createdAt: now,
       updatedAt: now,
     };
 
     const studentRemixProject: ProjectEntity = {
-      id: 'proj-han-day22',
+      id: 'proj-han-binary-search',
       ownerId: 'user-creator-han',
-      lessonId: day22?.id ?? null,
-      title: 'Game Đoán Số 7 Lượt — Phiên bản Gia Hân',
-      description: 'Đã tự tìm ra quy luật Binary Search (2^7 = 128) và vá lỗi hết lượt không dừng!',
+      lessonId: binSearch.id,
+      title: 'Binary Search 7 Lượt — Phiên bản Gia Hân',
+      description: 'Đã áp dụng quy luật chia đôi 2^7 = 128 và vá lỗi hết 7 lượt không dừng!',
       visibility: 'public',
       moderationStatus: 'approved',
       mode: 'code',
@@ -331,9 +330,9 @@ export class SteamverseStore {
       currentVersion: 2,
       remixedFromProjectId: teacherProject.id,
       remixedFromVersion: 1,
-      blocks: day22?.starterBlocks ?? [],
-      codePy: day22?.solutionCodePy ?? 'print("WIN")',
-      codeJs: day22?.solutionCodeJs ?? 'console.log("WIN");',
+      blocks: binSearch.starterBlocks,
+      codePy: binSearch.solutionCodePy,
+      codeJs: binSearch.solutionCodeJs,
       lifecycleState: passedLifecycle,
       createdAt: now,
       updatedAt: now,
@@ -342,8 +341,8 @@ export class SteamverseStore {
     const proMvpProject: ProjectEntity = {
       id: 'proj-vy-habit-mvp',
       ownerId: 'user-innovator-vy',
-      lessonId: proHabit?.id ?? null,
-      title: 'Personal Habit Tracker MVP (5 Bước TTNV+ / BMAD)',
+      lessonId: proHabit.id,
+      title: 'State Machine Habit Tracker MVP (5 Bước TTNV+ / BMAD)',
       description: 'Xây dựng hàm tính Streak chuẩn xác bằng Controlled Vibe Diff và kiểm thử trường hợp biên.',
       visibility: 'public',
       moderationStatus: 'approved',
@@ -352,9 +351,9 @@ export class SteamverseStore {
       currentVersion: 1,
       remixedFromProjectId: null,
       remixedFromVersion: null,
-      blocks: proHabit?.starterBlocks ?? [],
-      codePy: proHabit?.solutionCodePy ?? '',
-      codeJs: proHabit?.solutionCodeJs ?? '',
+      blocks: proHabit.starterBlocks,
+      codePy: proHabit.solutionCodePy,
+      codeJs: proHabit.solutionCodeJs,
       lifecycleState: passedLifecycle,
       createdAt: now,
       updatedAt: now,
@@ -377,12 +376,11 @@ export class SteamverseStore {
       ]);
     }
 
-    // Demo Classroom with 6-char Join Code K7M9P2
     const classroom: ClassroomEntity = {
       id: 'class-steam-7a',
       teacherId: 'user-teacher-nam',
-      name: 'CLB STEAM Sáng Tạo 7A',
-      description: 'Thực hành 5 bước Tư duy Máy tính (NHÌN → TÁCH → TÌM → TỔNG HỢP & VIẾT → KIỂM TRA & CẢI TIẾN).',
+      name: 'CLB Thuật Toán & Tư Duy STEAM 7A',
+      description: 'Thực hành 5 bước Tư duy Máy tính theo từng thuật toán cốt lõi (NHÌN → TÁCH → TÌM → TỔNG HỢP & VIẾT → KIỂM TRA & CẢI TIẾN).',
       joinCode: 'K7M9P2',
       isActive: true,
       memberIds: ['user-creator-han', 'user-explorer-khoi'],
@@ -391,10 +389,10 @@ export class SteamverseStore {
     this.classrooms.set(classroom.id, classroom);
 
     const assignment: ClassroomAssignmentEntity = {
-      id: 'assign-day05',
+      id: 'assign-conditional-bomb',
       classroomId: classroom.id,
-      title: 'Thử thách Tuần 1: Vá lỗi Nếu–Thì (Ngày 05)',
-      lessonId: day05?.id ?? null,
+      title: 'Thử thách Thuật toán: Vá lỗi Điều kiện Nếu–Thì',
+      lessonId: condAlgo.id,
       templateProjectId: teacherProject.id,
       templateVersion: 1,
       dueAt: null,
@@ -402,20 +400,19 @@ export class SteamverseStore {
     };
     this.assignments.set(assignment.id, assignment);
 
-    // Seed realistic Thinking Execution Traces for Teacher Analytics
     this.executionTraces.push(
       {
         id: 'trace-seed-1',
         userId: 'user-creator-han',
         projectId: studentRemixProject.id,
-        lessonId: day05?.id ?? null,
+        lessonId: condAlgo.id,
         assignmentId: assignment.id,
         lifecycleStep: 'kiem_tra_cai_tien',
         attemptNumber: 4,
         mode: 'code',
         language: 'python',
         blocksOrLinesCount: 12,
-        bugsEncountered: ['missing_else_branch'],
+        bugsEncountered: ['missing_if_else_branch'],
         bugFixed: true,
         hintTierUsed: 1,
         passedTests: true,
@@ -426,7 +423,7 @@ export class SteamverseStore {
         id: 'trace-seed-2',
         userId: 'user-explorer-khoi',
         projectId: null,
-        lessonId: day05?.id ?? null,
+        lessonId: condAlgo.id,
         assignmentId: assignment.id,
         lifecycleStep: 'tim',
         attemptNumber: 6,
@@ -442,7 +439,6 @@ export class SteamverseStore {
       },
     );
 
-    // Seed Parental Consent token for testing Minh Khôi
     const devConsentToken = 'DEV-CONSENT-KHOI-2026';
     const tokenHash = crypto.createHash('sha256').update(devConsentToken).digest('hex');
     this.parentalConsents.set(tokenHash, {
@@ -459,15 +455,15 @@ export class SteamverseStore {
     return `${userId}:${day}`;
   }
 
-  createEmptyProject(ownerId: string, title: string, lesson?: LessonRecord): ProjectEntity {
+  createEmptyProject(ownerId: string, title: string, algo?: AlgorithmLesson): ProjectEntity {
     const now = new Date().toISOString();
     const id = crypto.randomUUID();
     const project: ProjectEntity = {
       id,
       ownerId,
-      lessonId: lesson?.id ?? null,
+      lessonId: algo?.id ?? null,
       title,
-      description: lesson ? lesson.hook3s : '',
+      description: algo ? algo.hook3s : '',
       visibility: 'private',
       moderationStatus: 'approved',
       mode: 'code',
@@ -475,9 +471,9 @@ export class SteamverseStore {
       currentVersion: 1,
       remixedFromProjectId: null,
       remixedFromVersion: null,
-      blocks: lesson?.starterBlocks ?? [],
-      codePy: lesson?.starterCodePy ?? '# Bắt đầu viết thuật toán Python tại đây\nprint("Xin chào STEAMVERSE!")',
-      codeJs: lesson?.starterCodeJs ?? '// Bắt đầu viết thuật toán JavaScript tại đây\nconsole.log("Xin chào STEAMVERSE!");',
+      blocks: algo?.starterBlocks ?? [],
+      codePy: algo?.starterCodePy ?? '# Bắt đầu viết thuật toán Python tại đây\nprint("Xin chào STEAMVERSE!")',
+      codeJs: algo?.starterCodeJs ?? '// Bắt đầu viết thuật toán JavaScript tại đây\nconsole.log("Xin chào STEAMVERSE!");',
       lifecycleState: createInitialLifecycleState(),
       createdAt: now,
       updatedAt: now,

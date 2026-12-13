@@ -22,7 +22,7 @@ const AGE_PATHS: Array<{
     title: 'Explorer — Khám phá Logic',
     desc: 'Kéo thả khối lệnh trực quan, mê cung, câu chuyện tương tác & an toàn tuyệt đối có xác nhận phụ huynh.',
     mode: 'Visual Coding + Playful Studio',
-    sampleHref: '/create/playground?day=01',
+    sampleHref: '/create/playground?algo=sequence-maze',
   },
   {
     tier: 'creator',
@@ -40,7 +40,7 @@ const AGE_PATHS: Array<{
     title: 'Builder — Web, Python & Thuật toán',
     desc: 'Code thật trên Pro Workspace, giải Binary Search, viết Test Case cùng QA Coach & xây Portfolio.',
     mode: 'Real Coding + Pro Workspace',
-    sampleHref: '/create/playground?day=22',
+    sampleHref: '/create/playground?algo=binary-search-guess',
   },
   {
     tier: 'innovator',
@@ -49,7 +49,7 @@ const AGE_PATHS: Array<{
     title: 'Innovator — Vibe Coding & BMAD SDLC',
     desc: 'Dùng Controlled Vibe Coding xây MVP/SaaS thực chiến nhưng luôn làm chủ 5 bước tư duy & kiến trúc.',
     mode: 'Controlled Vibe + Full SDLC',
-    sampleHref: '/create/playground?lesson=pro-habit-tracker-mvp',
+    sampleHref: '/create/playground?algo=state-streak-mvp',
   },
 ];
 
@@ -83,11 +83,11 @@ export default function HomePage() {
 
           <div className="flex flex-wrap gap-3">
             <Link
-              href="/create/playground?day=01"
+              href="/create/playground?algo=binary-search-guess"
               className="sv-btn-primary inline-flex items-center gap-2 px-5 py-3 text-sm"
             >
               <Bug className="h-4 w-4" />
-              <span>Thử sửa Bug Ngày 01 ngay (Không cần đăng nhập)</span>
+              <span>Thử sửa Bug Binary Search ngay (Không cần đăng nhập)</span>
               <ArrowRight className="h-4 w-4" />
             </Link>
             <Link
@@ -104,7 +104,7 @@ export default function HomePage() {
         <div className="sv-card space-y-4 p-5 lg:col-span-5">
           <div className="flex items-center justify-between">
             <span className="rounded-full bg-rose-500/15 px-2.5 py-1 text-xs font-bold text-rose-500">
-              🐛 Hook 3s • Ngày 01
+              🐛 Hook Thuật toán • Sequence O(n)
             </span>
             <span className="font-mono-num text-xs" style={{ color: 'var(--text-secondary)' }}>
               Python ⇄ JavaScript
@@ -126,7 +126,7 @@ export default function HomePage() {
               <ShieldCheck className="h-4 w-4" /> Sandbox an toàn 3000ms
             </span>
             <Link
-              href="/create/playground?day=01"
+              href="/create/playground?algo=sequence-maze"
               className="sv-btn-primary px-4 py-2 text-xs"
             >
               Mở sửa ngay →

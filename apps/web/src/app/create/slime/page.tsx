@@ -1,6 +1,7 @@
 'use client';
 
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { Suspense, useEffect, useMemo, useRef, useState } from 'react';
+import { useSearchParams } from 'next/navigation';
 import {
   Play,
   Pause,
@@ -34,15 +35,21 @@ function getSlimeColor(val: number): string {
   return SLIME_PALETTE[Math.abs(val) % SLIME_PALETTE.length];
 }
 
-export default function SlimeVisualizerPage() {
-  const [algo, setAlgo] = useState<SlimeAlgorithmId>('merge_sort');
+function SlimeVisualizerContent() {
+  const searchParams = useSearchParams();
+  const initialAlgo: SlimeAlgorithmId =
+    searchParams.get('algo') === 'bubble_sort' ? 'bubble_sort' : 'merge_sort';
+  const isCaptureMode = searchParams.get('capture') === '916';
+  const shouldAutoplay = searchParams.get('autoplay') === '1';
+
+  const [algo, setAlgo] = useState<SlimeAlgorithmId>(initialAlgo);
   const [inputText, setInputText] = useState('7, 4, 2, 1, 8, 3, 6, 5');
   const [language, setLanguage] = useState<CodeLanguage>('python');
   const [stepIdx, setStepIdx] = useState(0);
-  const [playing, setPlaying] = useState(false);
+  const [playing, setPlaying] = useState(shouldAutoplay);
   const [speed, setSpeed] = useState(1);
-  const [soundOn, setSoundOn] = useState(true);
-  const [vertical916, setVertical916] = useState(false);
+  const [soundOn, setSoundOn] = useState(!isCaptureMode);
+  const [vertical916, setVertical916] = useState(isCaptureMode);
   const [recording, setRecording] = useState(false);
 
   const audioCtxRef = useRef<AudioContext | null>(null);
@@ -286,6 +293,8 @@ export default function SlimeVisualizerPage() {
 
       {/* Stage + Synced Code (adapts cleanly to 9:16 Safe Zone!) */}
       <div
+        id="slime-capture-root"
+        data-capture-complete={safeStep >= trace.frames.length - 1 ? 'true' : 'false'}
         className={
           vertical916
             ? 'mx-auto grid max-w-[430px] grid-cols-1 gap-3 rounded-[28px] border-4 border-amber-400 bg-[#070a10] p-4 shadow-2xl'
@@ -450,5 +459,13 @@ export default function SlimeVisualizerPage() {
         </div>
       </div>
     </div>
+  );
+}
+
+export default function SlimeVisualizerPage() {
+  return (
+    <Suspense fallback={<div className="sv-card p-8 text-center text-sm">Đang khởi tạo Slime Visualizer...</div>}>
+      <SlimeVisualizerContent />
+    </Suspense>
   );
 }

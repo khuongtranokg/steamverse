@@ -1,28 +1,23 @@
-import fs from 'node:fs';
-import path from 'node:path';
-import { fileURLToPath } from 'node:url';
-import { loadLessonsFromCsvText } from '@steamverse/core-engine';
+import { ALGORITHM_CATALOG } from '@steamverse/core-engine';
 import { createDbClient, lessons } from './index.js';
 
 async function seed() {
-  const __dirname = path.dirname(fileURLToPath(import.meta.url));
-  const csvPath = path.resolve(__dirname, '../../../notion_30days_devnhi_database.csv');
-  const csvText = fs.readFileSync(csvPath, 'utf-8');
-  const parsedLessons = loadLessonsFromCsvText(csvText);
-
   const { db, pool } = createDbClient();
   try {
-    for (const item of parsedLessons) {
+    for (const item of ALGORITHM_CATALOG) {
       await db
         .insert(lessons)
         .values({
-          dayNumber: item.dayNumber,
           slug: item.slug,
-          weekLabel: item.weekLabel,
+          category: item.category,
+          difficulty: item.difficulty,
+          timeComplexity: item.timeComplexity,
           title: item.title,
           ageTiers: item.ageTiers,
           logicConcept: item.logicConcept,
           hook3s: item.hook3s,
+          captureTarget: item.captureTarget,
+          socialHashtags: item.socialHashtags,
           starterBlocksJson: item.starterBlocks,
           starterCodePy: item.starterCodePy,
           starterCodeJs: item.starterCodeJs,
@@ -34,7 +29,7 @@ async function seed() {
         })
         .onConflictDoNothing({ target: lessons.slug });
     }
-    console.log(`Seeded ${parsedLessons.length} STEAMVERSE lessons (30-day CSV + Pro SDLC).`);
+    console.log(`Seeded ${ALGORITHM_CATALOG.length} STEAMVERSE algorithm modules into PostgreSQL.`);
   } finally {
     await pool.end();
   }

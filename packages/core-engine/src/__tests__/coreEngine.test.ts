@@ -1,13 +1,13 @@
-import fs from 'node:fs';
-import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import {
+  ALGORITHM_CATALOG,
+  buildAlgorithmSocialBrief,
   calculateVerifiedXp,
   createInitialLifecycleState,
+  findAlgorithmBySlugOrId,
   generateBubbleSortTrace,
   generateMergeSortTrace,
   isBuildGateUnlocked,
-  loadLessonsFromCsvText,
   renderBilingualBlocks,
   submitLifecycleDeliverable,
 } from '../index.js';
@@ -76,7 +76,7 @@ describe('Core Engine — Slime Algorithm Visualizer (Deterministic Bilingual Sy
   });
 });
 
-describe('Core Engine — Visual Blocks ↔ Python/JS Mapper, 30-Day CSV & XP Idempotency', () => {
+describe('Core Engine — Algorithm Catalog, Social Marketing Brief, Blocks & XP Idempotency', () => {
   it('compiles visual blocks 1-1 to synchronized Python & JS lines (FR-11)', () => {
     const out = renderBilingualBlocks([
       { id: 'b1', type: 'move_forward', labelVi: 'Đi thẳng', param: 2 },
@@ -88,14 +88,19 @@ describe('Core Engine — Visual Blocks ↔ Python/JS Mapper, 30-Day CSV & XP Id
     expect(out.javascriptCode).toContain('robot.moveForward(2);');
   });
 
-  it('loads all 30 lessons from notion_30days_devnhi_database.csv plus Pro 18+ SDLC lesson', () => {
-    const csvPath = path.resolve(process.cwd(), 'notion_30days_devnhi_database.csv');
-    const csvText = fs.readFileSync(csvPath, 'utf-8');
-    const lessons = loadLessonsFromCsvText(csvText);
-    expect(lessons.length).toBe(31);
-    expect(lessons[0].dayNumber).toBe(1);
-    expect(lessons[29].dayNumber).toBe(30);
-    expect(lessons[30].slug).toBe('pro-habit-tracker-mvp');
+  it('provides evergreen Algorithm Catalog (no day-based titles) and builds 9:16 Social Marketing Briefs', () => {
+    expect(ALGORITHM_CATALOG.length).toBeGreaterThanOrEqual(10);
+    for (const algo of ALGORITHM_CATALOG) {
+      expect(algo.title).not.toMatch(/Ngày\s*\d+/i);
+      expect(algo.fiveStepPrompts.nhinQuestion.length).toBeGreaterThan(5);
+    }
+
+    const mergeSort = findAlgorithmBySlugOrId('merge-sort-slime');
+    expect(mergeSort).toBeDefined();
+    const brief = buildAlgorithmSocialBrief(mergeSort!, 'https://steamverse.app');
+    expect(brief.captureUrl).toBe('https://steamverse.app/create/slime?algo=merge_sort&capture=916&autoplay=1');
+    expect(brief.utmLinks.youtubeShorts).toContain('utm_source=youtube_shorts');
+    expect(brief.fiveStepScriptOutline).toHaveLength(5);
   });
 
   it('calculates server-only XP with Independent Bonus and strict idempotency (AC-05.2)', () => {
@@ -104,7 +109,7 @@ describe('Core Engine — Visual Blocks ↔ Python/JS Mapper, 30-Day CSV & XP Id
       {
         userId: 'u1',
         sourceType: 'lesson_pass',
-        sourceRefId: 'lesson-day-01',
+        sourceRefId: 'algo-merge-sort-slime',
         baseXp: 50,
         hintTierUsed: 1,
         passedTests: true,
@@ -113,14 +118,14 @@ describe('Core Engine — Visual Blocks ↔ Python/JS Mapper, 30-Day CSV & XP Id
       },
       seen,
     );
-    expect(first.totalXp).toBe(80); // 50 base + 15 independent bonus + 15 bug fix
+    expect(first.totalXp).toBe(80);
     first.awards.forEach((a) => seen.add(a.idempotencyKey));
 
     const duplicate = calculateVerifiedXp(
       {
         userId: 'u1',
         sourceType: 'lesson_pass',
-        sourceRefId: 'lesson-day-01',
+        sourceRefId: 'algo-merge-sort-slime',
         baseXp: 50,
         hintTierUsed: 0,
         passedTests: true,

@@ -2,21 +2,50 @@ import request from 'supertest';
 import { describe, expect, it } from 'vitest';
 import { createSteamverseApp } from '../app.js';
 
-describe('STEAMVERSE API — Integration, RBAC, Child Safety & Security Quality Gates', () => {
-  it('AC-01 & AC-04.2: allows Guest access to 30-day curriculum (?day=01) and Slime trace without login', async () => {
+describe('STEAMVERSE API — Integration, Algorithm Social Factory, RBAC & Security Quality Gates', () => {
+  it('AC-01: allows Guest access to evergreen Algorithm Catalog and Slime trace without login', async () => {
     const { app } = createSteamverseApp();
 
     const health = await request(app).get('/api/v1/health');
     expect(health.status).toBe(200);
-    expect(health.body.lessonsLoaded).toBe(31);
+    expect(health.body.algorithmsLoaded).toBeGreaterThanOrEqual(10);
 
-    const day01 = await request(app).get('/api/v1/learning/lessons/01');
-    expect(day01.status).toBe(200);
-    expect(day01.body.lesson.dayNumber).toBe(1);
+    const list = await request(app).get('/api/v1/algorithms');
+    expect(list.status).toBe(200);
+    expect(list.body.algorithms.length).toBeGreaterThanOrEqual(10);
+
+    const algo = await request(app).get('/api/v1/algorithms/merge-sort-slime');
+    expect(algo.status).toBe(200);
+    expect(algo.body.algorithm.slug).toBe('merge-sort-slime');
 
     const slime = await request(app).get('/api/v1/slime/trace?algo=merge_sort&arr=7,4,2,1,8,3,6,5');
     expect(slime.status).toBe(200);
     expect(slime.body.trace.frames.at(-1).groups[0]).toEqual([1, 2, 3, 4, 5, 6, 7, 8]);
+  });
+
+  it('Social Factory API: serves next algorithm brief for n8n -> Google Drive -> Colab and syncs status callbacks', async () => {
+    const { app } = createSteamverseApp();
+
+    const next = await request(app).get('/api/v1/social/algorithms/next?webBaseUrl=https://steamverse.app');
+    expect(next.status).toBe(200);
+    expect(next.body.brief.algoSlug).toBe('merge-sort-slime');
+    expect(next.body.brief.captureUrl).toContain('capture=916&autoplay=1');
+    expect(next.body.brief.utmLinks.tiktok).toContain('utm_source=tiktok');
+
+    // Simulate Colab GPU webhook marking rendered_qa_pending, then n8n marking published
+    const cb = await request(app)
+      .post('/api/v1/social/algorithms/merge-sort-slime/status')
+      .send({
+        status: 'published',
+        youtubeShortsUrl: 'https://youtube.com/shorts/demo123',
+      });
+    expect(cb.status).toBe(200);
+    expect(cb.body.pipeline.status).toBe('published');
+
+    // Next pull advances automatically to the next queued algorithm (bubble-sort-slime)!
+    const next2 = await request(app).get('/api/v1/social/algorithms/next');
+    expect(next2.status).toBe(200);
+    expect(next2.body.brief.algoSlug).toBe('bubble-sort-slime');
   });
 
   it('AC-02.3: enforces RBAC — learner receives 403 when attempting to create a classroom', async () => {
@@ -39,7 +68,6 @@ describe('STEAMVERSE API — Integration, RBAC, Child Safety & Security Quality 
   it('AC-03.1 & AC-03.2: blocks under-13 Explorer without Parental Consent from public publishing/comments, then unlocks after verification', async () => {
     const { app } = createSteamverseApp();
 
-    // Minh Khôi (8 tuổi) starts with parentalConsentStatus = 'pending'
     const created = await request(app)
       .post('/api/v1/projects')
       .set('X-Dev-User-Id', 'user-explorer-khoi')
@@ -47,7 +75,6 @@ describe('STEAMVERSE API — Integration, RBAC, Child Safety & Security Quality 
     expect(created.status).toBe(201);
     const projectId = created.body.project.id;
 
-    // Attempting to publish publicly is blocked with 403 PARENTAL_CONSENT_REQUIRED
     const blockedPub = await request(app)
       .put(`/api/v1/projects/${projectId}`)
       .set('X-Dev-User-Id', 'user-explorer-khoi')
@@ -55,21 +82,18 @@ describe('STEAMVERSE API — Integration, RBAC, Child Safety & Security Quality 
     expect(blockedPub.status).toBe(403);
     expect(blockedPub.body.error.code).toBe('PARENTAL_CONSENT_REQUIRED');
 
-    // Attempting to post public comment is also blocked
     const blockedComment = await request(app)
-      .post('/api/v1/community/projects/proj-teacher-day05/comments')
+      .post('/api/v1/community/projects/proj-teacher-conditional/comments')
       .set('X-Dev-User-Id', 'user-explorer-khoi')
       .send({ content: 'Bài học rất vui ạ!' });
     expect(blockedComment.status).toBe(403);
 
-    // Parent verifies via one-time token
     const verify = await request(app)
       .post('/api/v1/auth/parental-consent/verify')
       .send({ token: 'DEV-CONSENT-KHOI-2026' });
     expect(verify.status).toBe(200);
     expect(verify.body.verified).toBe(true);
 
-    // Now publishing succeeds!
     const allowedPub = await request(app)
       .put(`/api/v1/projects/${projectId}`)
       .set('X-Dev-User-Id', 'user-explorer-khoi')
@@ -80,22 +104,19 @@ describe('STEAMVERSE API — Integration, RBAC, Child Safety & Security Quality 
   it('AC-12.2 & AC-12.3: enforces Protected Remix & prevents student from overwriting teacher project (403 IDOR)', async () => {
     const { app } = createSteamverseApp();
 
-    // Student tries direct overwrite on teacher's original project -> 403
     const overwrite = await request(app)
-      .put('/api/v1/projects/proj-teacher-day05')
+      .put('/api/v1/projects/proj-teacher-conditional')
       .set('X-Dev-User-Id', 'user-creator-han')
       .send({ title: 'Hacked title' });
     expect(overwrite.status).toBe(403);
 
-    // Student remixes -> gets independent copy with lineage
     const remix = await request(app)
-      .post('/api/v1/projects/proj-teacher-day05/remix')
+      .post('/api/v1/projects/proj-teacher-conditional/remix')
       .set('X-Dev-User-Id', 'user-creator-han');
     expect(remix.status).toBe(201);
     expect(remix.body.project.ownerId).toBe('user-creator-han');
-    expect(remix.body.project.remixedFromProjectId).toBe('proj-teacher-day05');
+    expect(remix.body.project.remixedFromProjectId).toBe('proj-teacher-conditional');
 
-    // Student modifies their remix -> teacher original remains untouched!
     const editRemix = await request(app)
       .put(`/api/v1/projects/${remix.body.project.id}`)
       .set('X-Dev-User-Id', 'user-creator-han')
@@ -103,7 +124,7 @@ describe('STEAMVERSE API — Integration, RBAC, Child Safety & Security Quality 
     expect(editRemix.status).toBe(200);
     expect(editRemix.body.project.currentVersion).toBe(2);
 
-    const original = await request(app).get('/api/v1/projects/proj-teacher-day05');
+    const original = await request(app).get('/api/v1/projects/proj-teacher-conditional');
     expect(original.body.project.title).toContain('Bản mẫu Giáo viên');
   });
 
@@ -111,7 +132,7 @@ describe('STEAMVERSE API — Integration, RBAC, Child Safety & Security Quality 
     const { app } = createSteamverseApp();
 
     const payload = {
-      lessonId: 'lesson-day-01',
+      lessonId: 'algo-sequence-maze',
       lifecycleStep: 'kiem_tra_cai_tien',
       mode: 'code',
       language: 'python',
@@ -145,10 +166,9 @@ describe('STEAMVERSE API — Integration, RBAC, Child Safety & Security Quality 
     const proj = await request(app)
       .post('/api/v1/projects')
       .set('X-Dev-User-Id', 'user-innovator-vy')
-      .send({ title: 'Habit MVP Test', lessonId: 'lesson-pro-habit-mvp' });
+      .send({ title: 'Habit MVP Test', lessonId: 'state-streak-mvp' });
     const pid = proj.body.project.id;
 
-    // Vibe Diff before Gate 1-3 -> 422 GATE_LOCKED
     const lockedVibe = await request(app)
       .post('/api/v1/ai/vibe/propose-diff')
       .set('X-Dev-User-Id', 'user-innovator-vy')
@@ -161,7 +181,6 @@ describe('STEAMVERSE API — Integration, RBAC, Child Safety & Security Quality 
     expect(lockedVibe.status).toBe(422);
     expect(lockedVibe.body.error.code).toBe('GATE_LOCKED');
 
-    // Complete 01. NHÌN, 02. TÁCH, 03. TÌM
     await request(app)
       .post(`/api/v1/projects/${pid}/lifecycle/nhin`)
       .set('X-Dev-User-Id', 'user-innovator-vy')
@@ -175,7 +194,6 @@ describe('STEAMVERSE API — Integration, RBAC, Child Safety & Security Quality 
       .set('X-Dev-User-Id', 'user-innovator-vy')
       .send({ items: ['Done=true tăng 1', 'Done=false đặt lại 0'] });
 
-    // Now Controlled Vibe Diff succeeds with structured Diff + Comprehension Question!
     const unlockedVibe = await request(app)
       .post('/api/v1/ai/vibe/propose-diff')
       .set('X-Dev-User-Id', 'user-innovator-vy')
@@ -193,20 +211,17 @@ describe('STEAMVERSE API — Integration, RBAC, Child Safety & Security Quality 
   it('AC-13.2 & AC-14.2: enforces cross-class analytics isolation (403) and join-code brute-force rate limit (429)', async () => {
     const { app } = createSteamverseApp();
 
-    // Teacher Lan cannot view Teacher Nam's classroom analytics
     const crossClass = await request(app)
       .get('/api/v1/classrooms/class-steam-7a/analytics')
       .set('X-Dev-User-Id', 'user-teacher-lan');
     expect(crossClass.status).toBe(403);
 
-    // Teacher Nam can view his own classroom analytics
     const ownClass = await request(app)
       .get('/api/v1/classrooms/class-steam-7a/analytics')
       .set('X-Dev-User-Id', 'user-teacher-nam');
     expect(ownClass.status).toBe(200);
     expect(ownClass.body.students.length).toBeGreaterThanOrEqual(2);
 
-    // Brute-force 6 wrong join codes triggers 429
     for (let i = 0; i < 5; i++) {
       const bad = await request(app)
         .post('/api/v1/classrooms/join')
@@ -231,9 +246,8 @@ describe('STEAMVERSE API — Integration, RBAC, Child Safety & Security Quality 
       expect(p.author?.email).toBeUndefined();
     }
 
-    // Comment containing phone number is blocked with 422 MODERATION_BLOCKED
     const piiComment = await request(app)
-      .post('/api/v1/community/projects/proj-teacher-day05/comments')
+      .post('/api/v1/community/projects/proj-teacher-conditional/comments')
       .set('X-Dev-User-Id', 'user-creator-han')
       .send({ content: 'Kết bạn qua số 0987654321 nhé!' });
     expect(piiComment.status).toBe(422);

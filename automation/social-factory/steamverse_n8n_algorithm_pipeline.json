@@ -1,0 +1,198 @@
+{
+  "name": "STEAMVERSE_Algorithm_Social_Marketing_Factory",
+  "active": false,
+  "settings": {
+    "timezone": "Asia/Ho_Chi_Minh",
+    "executionOrder": "v1"
+  },
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "cronExpression",
+              "expression": "0 4 * * 1,3,5"
+            }
+          ]
+        }
+      },
+      "id": "node-algo-schedule",
+      "name": "1. Algorithm Batch Trigger (Mon/Wed/Fri 04:00)",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [100, 180]
+    },
+    {
+      "parameters": {
+        "method": "GET",
+        "url": "={{$env.STEAMVERSE_API_URL || 'http://localhost:4310'}}/api/v1/social/algorithms/next?webBaseUrl={{$env.STEAMVERSE_WEB_URL || 'http://localhost:3010'}}"
+      },
+      "id": "node-fetch-algo",
+      "name": "2. Pull Next Algorithm Brief from STEAMVERSE API",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [360, 180]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key={{$env.GEMINI_API_KEY}}",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\"contents\": [{\"parts\": [{\"text\": \"Viết kịch bản Short Video 9:16 (45-55 giây, 110-140 từ tiếng Việt) giới thiệu thuật toán cho nền tảng STEAMVERSE theo đúng 5 bước Tư duy TTNV+ (NHÌN Hook 3s -> TÁCH -> TÌM quy luật -> TỔNG HỢP & VIẾT -> KIỂM TRA & CTA kéo về web app sửa Bug). Trả về JSON gồm: script_text, youtube_title, tiktok_caption, sfx_events. Thuật toán: \" + $json.brief.title + \" | Hook: \" + $json.brief.hook3s + \" | Độ phức tạp: \" + $json.brief.timeComplexity + \" | Link CTA: \" + $json.brief.playableCtaUrl}]}], \"generationConfig\": {\"responseMimeType\": \"application/json\"}}"
+      },
+      "id": "node-gemini-script",
+      "name": "3. Gemini 2.5 Flash: 5-Step Algorithm Script & CTA",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [640, 180]
+    },
+    {
+      "parameters": {
+        "command": "python3 {{$env.STEAMVERSE_REPO_DIR || '/Users/khuongtran/Documents/DevNhi'}}/automation/social-factory/capture_algorithm_worker.py --api-url {{$env.STEAMVERSE_API_URL || 'http://localhost:4310'}} --web-url {{$env.STEAMVERSE_WEB_URL || 'http://localhost:3010'}} --algo {{$('2. Pull Next Algorithm Brief from STEAMVERSE API').item.json.brief.algoSlug}} --out-dir /tmp/steamverse_jobs"
+      },
+      "id": "node-pw-capture",
+      "name": "4. Capture 9:16 Slime/Playground + TTS Voiceover",
+      "type": "n8n-nodes-base.executeCommand",
+      "typeVersion": 1,
+      "position": [920, 180]
+    },
+    {
+      "parameters": {
+        "command": "rclone copy /tmp/steamverse_jobs/{{$('2. Pull Next Algorithm Brief from STEAMVERSE API').item.json.brief.jobId}} gdrive:STEAMVERSE_Social_Factory/01_inbox_jobs/{{$('2. Pull Next Algorithm Brief from STEAMVERSE API').item.json.brief.jobId}}"
+      },
+      "id": "node-gdrive-push",
+      "name": "5. Google Drive Bridge: Push to 01_inbox_jobs (Colab Input)",
+      "type": "n8n-nodes-base.executeCommand",
+      "typeVersion": 1,
+      "position": [1200, 180]
+    },
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "steamverse-colab-done",
+        "responseMode": "onReceived"
+      },
+      "id": "node-colab-webhook",
+      "name": "6. Webhook: Colab GPU Factory Render Complete",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [100, 460]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{$env.STEAMVERSE_API_URL || 'http://localhost:4310'}}/api/v1/social/algorithms/{{$json.body.algo_slug}}/status",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\"status\": \"rendered_qa_pending\", \"driveJobFolder\": \"{{$json.body.drive_ready_path}}\"}"
+      },
+      "id": "node-update-qa-status",
+      "name": "7. Sync Rendered Status to STEAMVERSE API",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [380, 460]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.telegram.org/bot{{$env.TELEGRAM_BOT_TOKEN}}/sendMessage",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\"chat_id\": \"{{$env.TELEGRAM_CHAT_ID}}\", \"text\": \"[STEAMVERSE Video QA] Thuật toán: \" + $('6. Webhook: Colab GPU Factory Render Complete').item.json.body.title + \"\\nVideo 9:16: \" + $('6. Webhook: Colab GPU Factory Render Complete').item.json.body.video_file + \" (-14 LUFS + 6 QA Frames)\\nLink Marketing CTA: \" + $('6. Webhook: Colab GPU Factory Render Complete').item.json.body.playable_cta_url + \"\\nBấm duyệt đăng: \" + ($env.N8N_PUBLIC_URL || 'http://localhost:5678') + \"/webhook/steamverse-approve?algo=\" + $('6. Webhook: Colab GPU Factory Render Complete').item.json.body.algo_slug}"
+      },
+      "id": "node-telegram-qa",
+      "name": "8. Notify Human Gatekeeper (Telegram 1-Click Approve)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [680, 460]
+    },
+    {
+      "parameters": {
+        "httpMethod": "GET",
+        "path": "steamverse-approve",
+        "responseMode": "onReceived"
+      },
+      "id": "node-approve-webhook",
+      "name": "9. Human Approval Webhook (?algo=<slug>)",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [100, 740]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "string": [
+            {
+              "value1": "={{$env.PUBLISH_MODE || 'DRY_RUN'}}",
+              "operation": "equals",
+              "value2": "AUTO_LIVE"
+            }
+          ]
+        }
+      },
+      "id": "node-publish-guard",
+      "name": "10. Safety Guard: DRY_RUN vs AUTO_LIVE",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [380, 740]
+    },
+    {
+      "parameters": {
+        "command": "rclone copy gdrive:STEAMVERSE_Social_Factory/03_ready_to_publish/algo_{{$json.query.algo.replace(/-/g, '_')}}_9x16.mp4 /tmp/steamverse_publish/ && echo 'Ready for YouTube Shorts / TikTok / Reels API upload'"
+      },
+      "id": "node-pull-gdrive-publish",
+      "name": "11. Pull Final 9:16 MP4 from Google Drive & Publish Multi-Channel",
+      "type": "n8n-nodes-base.executeCommand",
+      "typeVersion": 1,
+      "position": [680, 700]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{$env.STEAMVERSE_API_URL || 'http://localhost:4310'}}/api/v1/social/algorithms/{{$('9. Human Approval Webhook (?algo=<slug>)').item.json.query.algo}}/status",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "{\"status\": \"published\"}"
+      },
+      "id": "node-mark-published",
+      "name": "12. Mark Algorithm Published on STEAMVERSE API",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [980, 700]
+    }
+  ],
+  "connections": {
+    "1. Algorithm Batch Trigger (Mon/Wed/Fri 04:00)": {
+      "main": [[{"node": "2. Pull Next Algorithm Brief from STEAMVERSE API", "type": "main", "index": 0}]]
+    },
+    "2. Pull Next Algorithm Brief from STEAMVERSE API": {
+      "main": [[{"node": "3. Gemini 2.5 Flash: 5-Step Algorithm Script & CTA", "type": "main", "index": 0}]]
+    },
+    "3. Gemini 2.5 Flash: 5-Step Algorithm Script & CTA": {
+      "main": [[{"node": "4. Capture 9:16 Slime/Playground + TTS Voiceover", "type": "main", "index": 0}]]
+    },
+    "4. Capture 9:16 Slime/Playground + TTS Voiceover": {
+      "main": [[{"node": "5. Google Drive Bridge: Push to 01_inbox_jobs (Colab Input)", "type": "main", "index": 0}]]
+    },
+    "6. Webhook: Colab GPU Factory Render Complete": {
+      "main": [[{"node": "7. Sync Rendered Status to STEAMVERSE API", "type": "main", "index": 0}]]
+    },
+    "7. Sync Rendered Status to STEAMVERSE API": {
+      "main": [[{"node": "8. Notify Human Gatekeeper (Telegram 1-Click Approve)", "type": "main", "index": 0}]]
+    },
+    "9. Human Approval Webhook (?algo=<slug>)": {
+      "main": [[{"node": "10. Safety Guard: DRY_RUN vs AUTO_LIVE", "type": "main", "index": 0}]]
+    },
+    "10. Safety Guard: DRY_RUN vs AUTO_LIVE": {
+      "main": [
+        [{"node": "11. Pull Final 9:16 MP4 from Google Drive & Publish Multi-Channel", "type": "main", "index": 0}],
+        []
+      ]
+    },
+    "11. Pull Final 9:16 MP4 from Google Drive & Publish Multi-Channel": {
+      "main": [[{"node": "12. Mark Algorithm Published on STEAMVERSE API", "type": "main", "index": 0}]]
+    }
+  }
+}

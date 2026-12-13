@@ -15,7 +15,8 @@ Nền tảng học tư duy lập trình, khoa học và sáng tạo bằng AI ch
 - **Slime Algorithm Visualizer (`apps/web/src/app/create/slime`):** Trực quan hóa Merge Sort & Bubble Sort bằng nhân vật Slime trong ngoặc mảng `[ ]`, đồng bộ 1-1 từng dòng **Python ↔ JavaScript**, âm thanh cao độ Web Audio và chế độ **khung dọc 9:16 + ghi hình**.
 - **Zero-Trust Client Sandbox (`ClientSandbox.tsx`):** Chạy mã người học trong `<iframe sandbox="allow-scripts">` (không `allow-same-origin`) với CSP nghiêm ngặt và Watchdog `3000ms` ngắt vòng lặp vô hạn.
 - **Classroom Engine & Protected Remix:** Mã tham gia 6 ký tự (chống brute-force), bảo vệ tuyệt đối bản gốc giáo viên khi học sinh Remix, bảng phân tích `execution_traces`, xác thực XP phía máy chủ (chống cộng trùng), Parental Consent `<13 tuổi` và bộ lọc an toàn trẻ em (PII/từ nhạy cảm).
-- **Lược đồ PostgreSQL + Drizzle ORM (`packages/db`):** 13 bảng đầy đủ kèm trình nạp tự động giáo trình 30 ngày từ `notion_30days_devnhi_database.csv`.
+- **Thư viện Thuật toán & Marketing Social Video Factory (`automation/social-factory/`):** Tổ chức học liệu trực tiếp theo từng thuật toán (`Merge Sort`, `Bubble Sort`, `Binary Search`, `Queue`, `Collision Physics`, `State Machine MVP` — **bỏ mô hình gò bó theo ngày**), kết nối khép kín **STEAMVERSE API → Playwright 9:16 → Google Drive → Google Colab GPU → n8n → YouTube Shorts / TikTok / Reels** kèm link UTM kéo người học về sửa Bug ngay trên Web App.
+- **Lược đồ PostgreSQL + Drizzle ORM (`packages/db`):** 13 bảng đầy đủ kèm trình nạp tự động danh mục thuật toán (`ALGORITHM_CATALOG`).
 
 ## Kiến trúc Monorepo
 
@@ -28,6 +29,8 @@ Nền tảng học tư duy lập trình, khoa học và sáng tạo bằng AI ch
 │   ├── core-engine/               # 5-Step Lifecycle Engine, Slime Trace, Block↔Py/JS Mapper, 30-day CSV, XP
 │   ├── db/                        # Drizzle ORM 13-table PostgreSQL schema + seeder
 │   └── ai-orchestrator/           # LLM Provider Adapter (Gemini default), Socratic Guardrails, Golden Eval
+├── automation/
+│   └── social-factory/            # Google Drive -> Colab GPU -> n8n Algorithm Short-Video Marketing Pipeline
 └── infra/
     └── docker-compose.yml         # PostgreSQL 16 + Redis 7
 ```

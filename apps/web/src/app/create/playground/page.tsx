@@ -15,11 +15,11 @@ import {
   ShieldAlert,
 } from 'lucide-react';
 import {
+  AlgorithmLesson,
   createInitialLifecycleState,
   FIVE_STEP_METADATA,
   getStepLabel,
   isBuildGateUnlocked,
-  LessonRecord,
   renderBilingualBlocks,
   submitLifecycleDeliverable,
   VISUAL_BLOCK_PALETTE,
@@ -55,9 +55,9 @@ function PlaygroundContent() {
   const searchParams = useSearchParams();
   const { theme, ageTier, user, bumpXpLocal } = useApp();
 
-  const lessonQuery = searchParams.get('lesson') ?? searchParams.get('day') ?? '01';
+  const algoQuery = searchParams.get('algo') ?? searchParams.get('lesson') ?? 'merge-sort-slime';
 
-  const [lesson, setLesson] = useState<LessonRecord | null>(null);
+  const [lesson, setLesson] = useState<AlgorithmLesson | null>(null);
   const [lifecycle, setLifecycle] = useState<FiveStepLifecycleState>(createInitialLifecycleState());
   const [activeStep, setActiveStep] = useState<LifecycleStep>('nhin');
   const [gateAlert, setGateAlert] = useState<string | null>(null);
@@ -92,10 +92,10 @@ function PlaygroundContent() {
   const [comprehensionChoice, setComprehensionChoice] = useState<number>(0);
 
   useEffect(() => {
-    apiFetch<{ lesson: LessonRecord }>(`/api/v1/learning/lessons/${encodeURIComponent(lessonQuery)}`).then(
+    apiFetch<{ algorithm: AlgorithmLesson }>(`/api/v1/algorithms/${encodeURIComponent(algoQuery)}`).then(
       (res) => {
-        if (res.ok && res.data?.lesson) {
-          const l = res.data.lesson;
+        if (res.ok && res.data?.algorithm) {
+          const l = res.data.algorithm;
           setLesson(l);
           setBlocks(l.starterBlocks);
           setCodePy(l.starterCodePy);
@@ -118,7 +118,7 @@ function PlaygroundContent() {
         }
       },
     );
-  }, [lessonQuery]);
+  }, [algoQuery]);
 
   const compiledBlocks = useMemo(() => renderBilingualBlocks(blocks), [blocks]);
   const activeCode =
@@ -351,7 +351,7 @@ function PlaygroundContent() {
         <div>
           <div className="flex items-center gap-2 text-xs font-bold">
             <span className="rounded-full px-2.5 py-0.5" style={{ background: 'var(--accent-soft)', color: 'var(--accent-text)' }}>
-              {lesson.weekLabel}
+              {lesson.categoryLabelVi} • {lesson.timeComplexity}
             </span>
             <span style={{ color: 'var(--text-secondary)' }}>{lesson.logicConcept}</span>
           </div>

@@ -7,7 +7,7 @@ import { useApp } from './AppProvider';
 
 const NAV_ITEMS = [
   { href: '/', label: 'Khám phá', icon: Compass },
-  { href: '/explore/map', label: 'Hành trình 30N', icon: PlaySquare },
+  { href: '/explore/algorithms', label: 'Thuật toán', icon: PlaySquare },
   { href: '/create/playground', label: 'Playground 5 Bước', icon: Code2 },
   { href: '/create/slime', label: 'Slime 9:16', icon: Sparkles },
   { href: '/classroom', label: 'Lớp học', icon: GraduationCap },

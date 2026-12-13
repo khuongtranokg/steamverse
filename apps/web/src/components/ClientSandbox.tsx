@@ -3,7 +3,7 @@
 import React, { useRef, useState } from 'react';
 import { Play, ShieldCheck, AlertTriangle, CheckCircle2, XCircle } from 'lucide-react';
 import { CodeLanguage } from '@steamverse/shared';
-import { LessonTestCase } from '@steamverse/core-engine';
+import { AlgorithmTestCase } from '@steamverse/core-engine';
 
 export interface SandboxRunSummary {
   logs: string[];
@@ -16,7 +16,7 @@ export interface SandboxRunSummary {
 interface ClientSandboxProps {
   code: string;
   language: CodeLanguage;
-  testCases: LessonTestCase[];
+  testCases: AlgorithmTestCase[];
   onRunComplete?: (summary: SandboxRunSummary) => void;
 }
 

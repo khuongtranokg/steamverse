@@ -4,7 +4,9 @@ import express, { Express } from 'express';
 import { z } from 'zod';
 import { SteamverseAiOrchestrator } from '@steamverse/ai-orchestrator';
 import {
+  buildAlgorithmSocialBrief,
   calculateVerifiedXp,
+  findAlgorithmBySlugOrId,
   generateSlimeTrace,
   isBuildGateUnlocked,
   SlimeAlgorithmId,
@@ -57,7 +59,8 @@ export function createSteamverseApp(options?: {
     res.json({
       status: 'ok',
       service: 'steamverse-api',
-      lessonsLoaded: store.lessons.length,
+      algorithmsLoaded: store.algorithms.length,
+      catalogModel: 'Algorithm & 5-Step Thinking Hub (No Day-Based Schedule)',
       lifecycleModel: '5-Step TTNV+ (NHÌN -> TÁCH -> TÌM -> TỔNG HỢP & VIẾT -> KIỂM TRA & CẢI TIẾN)',
     });
   });
@@ -169,10 +172,11 @@ export function createSteamverseApp(options?: {
     });
   });
 
-  // Learning Paths & 30-Day Curriculum (Guest + Auth)
-  app.get('/api/v1/learning/paths', authOptional, (req: AuthenticatedRequest, res) => {
+  // Evergreen Algorithm Catalog (replaces day-based schedule)
+  app.get('/api/v1/algorithms', authOptional, (req: AuthenticatedRequest, res) => {
     const ageFilter = typeof req.query.ageTier === 'string' ? req.query.ageTier : undefined;
-    const completedLessonIds = new Set(
+    const categoryFilter = typeof req.query.category === 'string' ? req.query.category : undefined;
+    const completedIds = new Set(
       req.user
         ? store.executionTraces
             .filter((t) => t.userId === req.user!.id && t.passedTests && t.lessonId)
@@ -180,43 +184,123 @@ export function createSteamverseApp(options?: {
         : [],
     );
 
-    const lessons = store.lessons
-      .filter((l) => !ageFilter || l.ageTiers.includes(ageFilter as never))
-      .map((l) => ({
-        id: l.id,
-        dayNumber: l.dayNumber,
-        slug: l.slug,
-        weekLabel: l.weekLabel,
-        title: l.title,
-        ageTiers: l.ageTiers,
-        logicConcept: l.logicConcept,
-        hook3s: l.hook3s,
-        xpReward: l.xpReward,
-        primarySkill: l.primarySkill,
-        videoChapters: l.videoChapters,
-        completed: completedLessonIds.has(l.id),
+    const algorithms = store.algorithms
+      .filter((a) => (!ageFilter || a.ageTiers.includes(ageFilter as never)) && (!categoryFilter || a.category === categoryFilter))
+      .map((a) => ({
+        id: a.id,
+        slug: a.slug,
+        category: a.category,
+        categoryLabelVi: a.categoryLabelVi,
+        difficulty: a.difficulty,
+        timeComplexity: a.timeComplexity,
+        title: a.title,
+        ageTiers: a.ageTiers,
+        logicConcept: a.logicConcept,
+        hook3s: a.hook3s,
+        captureTarget: a.captureTarget,
+        slimeAlgo: a.slimeAlgo,
+        socialHashtags: a.socialHashtags,
+        xpReward: a.xpReward,
+        primarySkill: a.primarySkill,
+        videoChapters: a.videoChapters,
+        completed: completedIds.has(a.id),
+        socialPipeline: store.socialPipeline.get(a.slug) ?? null,
       }));
 
-    return res.json({ lessons, total: lessons.length });
+    return res.json({ algorithms, total: algorithms.length });
   });
 
-  // Single Lesson by slug or day number (?day=01..30)
-  app.get('/api/v1/learning/lessons/:slugOrDay', authOptional, (req, res) => {
-    const raw = paramStr(req.params.slugOrDay).trim().toLowerCase();
-    const numericDay = /^\d+$/.test(raw) ? Number(raw) : null;
-    const lesson = store.lessons.find(
-      (l) =>
-        l.slug === raw ||
-        l.id === raw ||
-        (numericDay !== null && l.dayNumber === numericDay) ||
-        (raw.startsWith('day-') && l.dayNumber === Number(raw.replace('day-', ''))),
-    );
-    if (!lesson) {
+  // Single Algorithm by slug or id
+  app.get('/api/v1/algorithms/:slug', authOptional, (req, res) => {
+    const raw = paramStr(req.params.slug).trim().toLowerCase();
+    const algorithm =
+      store.algorithms.find((a) => a.slug === raw || a.id === raw) ??
+      findAlgorithmBySlugOrId(raw);
+    if (!algorithm) {
       return res.status(404).json({
-        error: { code: 'LESSON_NOT_FOUND', message_vi: 'Không tìm thấy bài học yêu cầu.' },
+        error: { code: 'ALGORITHM_NOT_FOUND', message_vi: 'Không tìm thấy thuật toán yêu cầu.' },
       });
     }
-    return res.json({ lesson });
+    return res.json({ algorithm });
+  });
+
+  // Social Video & Marketing Factory API (Google Drive >> Colab >> n8n >> YouTube Shorts / TikTok / Reels)
+  app.get('/api/v1/social/algorithms/queue', (req, res) => {
+    const webBase =
+      typeof req.query.webBaseUrl === 'string'
+        ? req.query.webBaseUrl
+        : (process.env.STEAMVERSE_WEB_URL ?? 'http://localhost:3010');
+    const items = store.algorithms.map((algo) => ({
+      brief: buildAlgorithmSocialBrief(algo, webBase),
+      pipeline: store.socialPipeline.get(algo.slug) ?? { algoSlug: algo.slug, status: 'queued' },
+    }));
+    return res.json({ queue: items, total: items.length });
+  });
+
+  // Pull next queued algorithm for n8n Worker 1 -> Playwright 9:16 Capture -> Google Drive -> Colab
+  app.get('/api/v1/social/algorithms/next', (req, res) => {
+    const webBase =
+      typeof req.query.webBaseUrl === 'string'
+        ? req.query.webBaseUrl
+        : (process.env.STEAMVERSE_WEB_URL ?? 'http://localhost:3010');
+    const categoryFilter = typeof req.query.category === 'string' ? req.query.category : undefined;
+    const nextAlgo = store.algorithms.find((algo) => {
+      if (categoryFilter && algo.category !== categoryFilter) return false;
+      const st = store.socialPipeline.get(algo.slug)?.status ?? 'queued';
+      return st === 'queued';
+    });
+
+    if (!nextAlgo) {
+      return res.status(404).json({
+        error: {
+          code: 'NO_QUEUED_ALGORITHMS',
+          message_vi: 'Tất cả thuật toán trong danh mục đã được render/xuất bản.',
+        },
+      });
+    }
+
+    return res.json({
+      brief: buildAlgorithmSocialBrief(nextAlgo, webBase),
+      pipeline: store.socialPipeline.get(nextAlgo.slug),
+    });
+  });
+
+  // Callback from Colab GPU Factory or n8n to update algorithm short-video marketing status
+  app.post('/api/v1/social/algorithms/:slug/status', (req, res) => {
+    const slug = paramStr(req.params.slug).trim().toLowerCase();
+    const algo = store.algorithms.find((a) => a.slug === slug);
+    if (!algo) {
+      return res.status(404).json({
+        error: { code: 'ALGORITHM_NOT_FOUND', message_vi: 'Không tìm thấy thuật toán để cập nhật trạng thái.' },
+      });
+    }
+
+    const schema = z.object({
+      status: z.enum(['queued', 'capturing', 'rendered_qa_pending', 'qa_pass', 'published']),
+      driveJobFolder: z.string().max(300).optional(),
+      youtubeShortsUrl: z.string().url().optional(),
+      tiktokUrl: z.string().url().optional(),
+      reelsUrl: z.string().url().optional(),
+    });
+    const parsed = schema.safeParse(req.body);
+    if (!parsed.success) {
+      return res.status(400).json({
+        error: { code: 'INVALID_SOCIAL_STATUS', message_vi: 'Trạng thái pipeline video không hợp lệ.' },
+      });
+    }
+
+    const prev = store.socialPipeline.get(slug);
+    const updated = {
+      algoSlug: slug,
+      status: parsed.data.status,
+      driveJobFolder: parsed.data.driveJobFolder ?? prev?.driveJobFolder,
+      youtubeShortsUrl: parsed.data.youtubeShortsUrl ?? prev?.youtubeShortsUrl,
+      tiktokUrl: parsed.data.tiktokUrl ?? prev?.tiktokUrl,
+      reelsUrl: parsed.data.reelsUrl ?? prev?.reelsUrl,
+      updatedAt: new Date().toISOString(),
+    };
+    store.socialPipeline.set(slug, updated);
+    return res.json({ pipeline: updated });
   });
 
   // Slime Algorithm Visualizer Deterministic Trace Endpoint (Guest + Auth)
@@ -275,7 +359,7 @@ export function createSteamverseApp(options?: {
       createdAt: new Date().toISOString(),
     });
 
-    const lesson = store.lessons.find((l) => l.id === data.lessonId);
+    const lesson = store.algorithms.find((l) => l.id === data.lessonId || l.slug === data.lessonId);
     const refId = data.lessonId ?? data.projectId ?? traceId;
     const xpResult = calculateVerifiedXp(
       {
@@ -331,7 +415,7 @@ export function createSteamverseApp(options?: {
       });
     }
     const lesson = parsed.data.lessonId
-      ? store.lessons.find((l) => l.id === parsed.data.lessonId || l.slug === parsed.data.lessonId)
+      ? store.algorithms.find((l) => l.id === parsed.data.lessonId || l.slug === parsed.data.lessonId)
       : undefined;
     const project = store.createEmptyProject(req.user!.id, parsed.data.title, lesson);
     if (parsed.data.mode) project.mode = parsed.data.mode;
@@ -614,7 +698,7 @@ export function createSteamverseApp(options?: {
     }
 
     const lesson = parsed.data.lessonId
-      ? store.lessons.find((l) => l.id === parsed.data.lessonId)
+      ? store.algorithms.find((l) => l.id === parsed.data.lessonId || l.slug === parsed.data.lessonId)
       : undefined;
 
     const output = await orchestrator.chat({

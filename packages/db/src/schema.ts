@@ -96,16 +96,19 @@ export const parentalConsents = pgTable('parental_consents', {
   createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
 });
 
-// 3. Lessons (30-Day Debug-First Curriculum + 14+/18+ SDLC Projects)
+// 3. Algorithms & Lessons (Evergreen Algorithm Catalog — replaces day-based backlog)
 export const lessons = pgTable('lessons', {
   id: uuid('id').defaultRandom().primaryKey(),
-  dayNumber: integer('day_number').unique(),
   slug: varchar('slug', { length: 100 }).notNull().unique(),
-  weekLabel: varchar('week_label', { length: 60 }).notNull(),
+  category: varchar('category', { length: 60 }).notNull(),
+  difficulty: varchar('difficulty', { length: 24 }).notNull().default('beginner'),
+  timeComplexity: varchar('time_complexity', { length: 32 }).notNull().default('O(n)'),
   title: varchar('title', { length: 200 }).notNull(),
   ageTiers: text('age_tiers').array().notNull(),
   logicConcept: varchar('logic_concept', { length: 160 }).notNull(),
   hook3s: text('hook_3s').notNull(),
+  captureTarget: varchar('capture_target', { length: 24 }).notNull().default('playground'),
+  socialHashtags: text('social_hashtags').array().notNull().default([]),
   starterBlocksJson: jsonb('starter_blocks_json').notNull(),
   starterCodePy: text('starter_code_py').notNull(),
   starterCodeJs: text('starter_code_js').notNull(),
